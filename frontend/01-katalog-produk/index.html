@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Katalog Produk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-isi">
+      <a class="merek" href="./">Tokoku</a>
+      <form class="cari" id="form" role="search">
+        <label for="cari" class="sr-only">Cari produk berdasarkan nama</label>
+        <input id="cari" type="search" placeholder="Cari produk" autocomplete="off" maxlength="100">
+        <svg class="ikon-cari" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+          <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </form>
+    </div>
+  </header>
+
+    <h1 class="judul">KATALOG</h1>
+
+    <div class="bar">
+      <div class="tab" id="kategori" role="group" aria-label="Kategori">
+        <button type="button" data-kategori="semua">Semua</button>
+        <button type="button" data-kategori="fashion">Fashion</button>
+        <button type="button" data-kategori="olahraga">Olahraga</button>
+      </div>
+
+      <div class="urut">
+        <label for="urut">Urutkan</label>
+        <select id="urut">
+          <option value="">Urutan bawaan</option>
+          <option value="termurah">Harga termurah</option>
+          <option value="termahal">Harga termahal</option>
+          <option value="rating">Rating tertinggi</option>
+        </select>
+      </div>
+    </div>
+
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <ul id="produk" class="produk"></ul>
+
+    <div id="kosong" class="kosong" hidden>
+      <p class="kosong-judul">Produk tidak ditemukan</p>
+      <p id="kosong-teks"></p>
+      <button type="button" id="btn-reset" class="tombol">Hapus pencarian dan filter</button>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-isi">
+      <span class="merek">Tokoku</span>
+      <span>Katalog contoh untuk tes teknis</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>

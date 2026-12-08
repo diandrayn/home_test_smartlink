@@ -1,100 +1,170 @@
-# Pencatatan Stok Gudang (FIFO)
+# Mini URL Shortener API
 
-Program untuk menghitung harga pokok penjualan (HPP) dan sisa stok gudang dengan metode **FIFO (First In First Out)**: barang yang keluar selalu diambil dari batch yang masuk paling awal. Setiap jenis barang punya stok sendiri.
+Layanan pemendek link berbentuk REST API. Pengguna mengirim link panjang, lalu mendapat kode pendek (6 karakter) yang bisa dipakai untuk membuka link aslinya. Link bisa diberi batas waktu (kadaluarsa) dan batas jumlah klik.
+
+Dibuat hanya dengan modul bawaan Node.js (`http` dan `crypto`), jadi **tidak perlu instalasi apa pun** (tanpa `npm install`).
 
 ## Struktur file
 
 | File | Isi |
 |---|---|
-| `stok.js` | Logika utama (membaca transaksi, menghitung HPP dan stok, menyusun laporan), tanpa input/output file supaya mudah diuji |
-| `index.js` | Program yang dijalankan dari terminal |
-| `transaksi.csv` | Riwayat transaksi contoh dari soal (satu jenis barang) |
-| `transaksi_multi.csv` | Riwayat transaksi untuk uji beberapa jenis barang |
+| `app.js` | Seluruh logika API (validasi, penyimpanan, router) |
+| `server.js` | Menyalakan server |
 | `test.js` | Tes otomatis |
 
 ## Cara menjalankan
 
-Syarat: sudah terpasang [Node.js](https://nodejs.org).
+Syarat: sudah terpasang [Node.js](https://nodejs.org) (versi 18 atau lebih baru).
 
-Masuk ke folder ini, lalu jalankan:
-
-```
-node index.js [file_transaksi.csv]
-```
-
-Argumen boleh dikosongkan. Nilai bawaannya adalah `transaksi.csv`.
+Masuk ke folder ini, lalu jalankan server:
 
 ```
-node index.js
-node index.js transaksi_multi.csv
+node server.js
 ```
 
-Menjalankan tes otomatis:
+Server berjalan di `http://localhost:3000`. Biarkan terminal tetap terbuka, dan tekan `Ctrl + C` untuk berhenti.
+
+Port bisa diganti lewat variabel `PORT`:
+
+```
+# Windows (cmd)
+set PORT=4000
+node server.js
+
+# Windows (PowerShell)
+$env:PORT=4000
+node server.js
+
+# Linux / macOS
+PORT=4000 node server.js
+```
+
+Menjalankan tes otomatis (server dinyalakan sendiri oleh tes):
 
 ```
 node --test test.js
 ```
 
-## Format file transaksi
+## Endpoint
 
-File CSV dengan header `barang,tipe,jumlah,harga`. Baris dibaca berurutan dari atas ke bawah. Untuk mengganti riwayat transaksi, cukup mengganti isi file CSV-nya.
+### 1. `POST /shorten` : membuat link pendek
+
+Request body (JSON):
+
+| Field | Wajib | Aturan |
+|---|---|---|
+| `url` | ya | Teks, diawali `http://` atau `https://`, tanpa spasi, maksimal 2048 karakter |
+| `kadaluarsa_menit` | tidak | Angka lebih dari 0 |
+| `maks_klik` | tidak | Bilangan bulat lebih dari 0 |
+
+Response sukses, `201 Created`:
+
+```json
+{ "kode": "aB3xY9", "url_asli": "https://contoh.com/artikel/panjang-sekali" }
+```
+
+### 2. `GET /{kode}` : membuka link pendek
+
+Response sukses: `302` dengan header `Location` berisi URL asli.
+
+### 3. `GET /{kode}/stats` : melihat statistik
+
+```json
+{ "kode": "aB3xY9", "jumlah_klik": 12, "dibuat_pada": "2026-07-06T08:00:00" }
+```
+
+`dibuat_pada` memakai waktu UTC.
+
+### Kode status
+
+| Status | Kapan |
+|---|---|
+| `201` | Link berhasil dibuat |
+| `302` | Redirect berhasil |
+| `200` | Statistik berhasil ditampilkan |
+| `400` | Body bukan JSON yang valid, URL tidak valid, atau opsi (`kadaluarsa_menit`, `maks_klik`) tidak valid. Pesan error dijelaskan di field `error` |
+| `404` | Kode tidak ditemukan, atau endpoint tidak dikenal |
+| `405` | Metode HTTP salah (misalnya `GET /shorten`) |
+| `410` | Link sudah kadaluarsa atau sudah mencapai batas `maks_klik`. Tidak ada redirect |
+| `413` | Body request lebih dari 100 KB |
+| `500` | Kesalahan tak terduga pada server |
+
+## Contoh curl
+
+Buka **terminal kedua**, karena terminal pertama dipakai server.
+
+> **Catatan untuk Windows:** tulis `curl.exe`, bukan `curl`. Di PowerShell, `curl` adalah alias untuk perintah lain. Di Linux/macOS, pakai `curl` seperti biasa dan tanda kutip tunggal untuk body (contoh di bawah memakai gaya Windows, yaitu tanda kutip ganda dengan `\"`).
+
+**1. Buat link pendek** (`-i` untuk menampilkan status HTTP):
 
 ```
-barang,tipe,jumlah,harga
-Kopi,MASUK,10,5000
-Kopi,MASUK,5,6000
-Kopi,KELUAR,12,
-Kopi,MASUK,8,7000
-Kopi,KELUAR,9,
-Kopi,KELUAR,5,
+curl.exe -i -X POST http://localhost:3000/shorten -H "Content-Type: application/json" -d "{\"url\":\"https://contoh.com/artikel/panjang-sekali\"}"
 ```
 
-- `tipe` berisi `MASUK` atau `KELUAR`.
-- `harga` hanya wajib untuk `MASUK` (harga beli per unit). Untuk `KELUAR`, dikosongkan.
-- Baris kosong dan baris yang diawali `#` diabaikan.
-
-## Contoh output
-
-Untuk `transaksi.csv`:
+Dengan opsi kadaluarsa dan batas klik:
 
 ```
-Transaksi 3 (KELUAR 12): HPP = 62.000   (10 x 5.000 + 2 x 6.000)
-Transaksi 5 (KELUAR 9) : HPP = 60.000   (3 x 6.000 + 6 x 7.000)
-Transaksi 6 (KELUAR 5) : DITOLAK, stok tersedia hanya 2 unit
-Total HPP   : 122.000
-Sisa stok   : 2 unit (2 x 7.000 = 14.000)
+curl.exe -i -X POST http://localhost:3000/shorten -H "Content-Type: application/json" -d "{\"url\":\"https://contoh.com\",\"kadaluarsa_menit\":60,\"maks_klik\":2}"
 ```
+
+Hasil: `201 Created` dengan `{"kode":"...","url_asli":"..."}`. Salin kodenya. Pada contoh di bawah, kode itu ditulis sebagai `KODE`.
+
+**2. Buka link pendek** (`-i` supaya status 302 dan header `Location` terlihat. Redirect tidak diikuti otomatis):
+
+```
+curl.exe -i http://localhost:3000/KODE
+```
+
+**3. Lihat statistik:**
+
+```
+curl.exe http://localhost:3000/KODE/stats
+```
+
+### Skenario error yang bisa dicoba
+
+| Perintah / langkah | Hasil yang diharapkan |
+|---|---|
+| `curl.exe -i -X POST http://localhost:3000/shorten -H "Content-Type: application/json" -d "{\"url\":\"contoh.com\"}"` | `400`, pesan "URL tidak valid: harus diawali http:// atau https://" |
+| `curl.exe -i http://localhost:3000/zzzzzz` | `404`, pesan "Kode tidak ditemukan" |
+| Buat link dengan `maks_klik: 2`, lalu buka `KODE` 3 kali | Klik 1 dan 2 mendapat `302`, klik ke-3 mendapat `410` |
+| Buat link dengan `kadaluarsa_menit: 1`, tunggu 1 menit, lalu buka | `410`, pesan "Link sudah kadaluarsa" |
+| `curl.exe -i http://localhost:3000/shorten` | `405`, harus memakai POST |
 
 ## Cara kerja singkat
 
-1. **Satu barang memiliki satu antrean batch.** Tiap batch berisi `{unit, harga}`, diurutkan sesuai kedatangan. Batch yang masuk paling awal berada di depan antrean, dan itulah yang membuat FIFO. Antrean disimpan per nama barang dalam `Map`, sehingga barang yang berbeda punya stok masing-masing.
-2. **MASUK:** batch baru ditambahkan di belakang antrean.
-3. **KELUAR** dilakukan dalam dua tahap:
-   - **Cek dulu, ubah belakangan.** Seluruh stok yang tersedia dijumlahkan. Jika permintaan lebih besar, transaksi ditolak **sebelum antrean disentuh**, sehingga stok tidak berubah.
-   - **Ambil dari depan.** Selama masih ada kebutuhan, program mengambil sebanyak `min(kebutuhan, isi batch depan)`, menambahkan `unit x harga` ke HPP, dan mengurangi isi batch. Jika sebuah batch habis, batch itu dibuang dari antrean dan pengambilan berlanjut ke batch berikutnya. Dari sinilah rincian seperti `10 x 5.000 + 2 x 6.000` berasal.
-4. **Uang memakai bilangan bulat**, bukan desimal, sehingga tidak ada masalah pembulatan.
-5. **Logika dan tampilan dipisah.** `prosesTransaksi` hanya menghitung, `formatLaporan` hanya merapikan teks. Karena itu tes bisa memeriksa angkanya langsung.
+1. **Penyimpanan di memori.** Satu `Map` dari kode ke data link (URL, waktu dibuat, batas kadaluarsa, batas klik, jumlah klik).
+2. **Kode unik.** Dibuat acak 6 karakter dari 62 huruf dan angka memakai `crypto.randomInt`. Jika kode sudah ada di `Map`, pembuatan diulang sampai ketemu kode yang belum dipakai.
+3. **Validasi di `POST /shorten`**, dari yang paling dasar: body harus JSON objek yang valid, lalu URL diawali `http(s)://` dan tidak berisi spasi, lalu `kadaluarsa_menit` angka lebih dari 0, lalu `maks_klik` bilangan bulat lebih dari 0. Setiap kegagalan menghasilkan `400` dengan pesan yang jelas.
+4. **Urutan pengecekan di `GET /{kode}`:** kode tidak ada menghasilkan `404`. Jika link kadaluarsa atau klik sudah mencapai batas, hasilnya `410`. Selain itu, jumlah klik ditambah satu lalu redirect `302`. Klik hanya bertambah saat redirect berhasil.
+5. **Router sederhana.** Pola `^/([A-Za-z0-9]{6})(/stats)?$` menangkap kode dan statistik sekaligus. Hanya path dengan 6 karakter yang dianggap kode, jadi `/shorten` (7 karakter) tidak bentrok.
+6. **Waktu bisa disuntik** (`now`), supaya tes kadaluarsa tidak perlu menunggu sungguhan. Tes cukup memajukan jam palsu.
 
 ## Asumsi
 
-- Format input adalah CSV `barang,tipe,jumlah,harga`. Harga hanya wajib untuk `MASUK`.
-- Nomor transaksi dihitung berdasarkan urutan baris data (tanpa header) dan **dihitung global** untuk semua barang. Jadi pada `transaksi_multi.csv`, nomor transaksi untuk Kopi tidak dimulai dari 1.
-- Jumlah harus bilangan bulat lebih dari 0. Harga beli harus bilangan bulat 0 atau lebih (harga 0 diperbolehkan).
-- Transaksi yang tidak valid (jumlah 0, negatif, desimal, bukan angka; tipe tidak dikenal; harga beli kosong; nama barang kosong) atau yang stoknya kurang **tidak menghentikan program**. Transaksi itu dicatat sebagai `DITOLAK` beserta alasannya, dan transaksi setelahnya tetap diproses.
-- Transaksi `KELUAR` untuk barang yang belum pernah masuk ditolak dengan pesan "stok tersedia hanya 0 unit".
-- Nama barang dibedakan huruf besar/kecilnya: `Kopi` dan `kopi` dianggap dua barang berbeda.
-- Total HPP dihitung per barang. Jika ada lebih dari satu jenis barang, laporan juga menampilkan total HPP seluruh barang.
-- Jika sisa stok terdiri dari lebih dari satu batch, laporan menampilkan juga nilai stok keseluruhan.
+- Data disimpan di memori dan **hilang saat server dihentikan**. Soal membolehkan penyimpanan bebas.
+- `dibuat_pada` memakai waktu **UTC** dengan format `2026-07-06T08:00:00`, sesuai contoh di soal.
+- Link dengan `maks_klik` bernilai `N` bisa dibuka tepat `N` kali. Percobaan ke-`N+1` mendapat `410`.
+- Link kadaluarsa tepat saat waktu kadaluarsa tercapai.
+- Statistik tetap bisa dilihat setelah link kadaluarsa atau habis klik. Jika kodenya tidak ada, hasilnya `404`.
+- `kadaluarsa_menit` dan `maks_klik` bersifat opsional, tetapi jika dikirim harus berupa angka yang valid (lebih dari 0). Jika tidak, hasilnya `400`.
+- URL yang sama dikirim dua kali menghasilkan dua kode yang berbeda.
+- Metode HTTP yang salah menghasilkan `405`, dan path yang tidak dikenal menghasilkan `404`. Kode yang bukan 6 karakter huruf/angka dianggap tidak ditemukan.
+- Tanpa autentikasi dan tanpa antarmuka, sesuai soal.
 
 ## Skenario uji
 
 | # | Skenario | Hasil yang diharapkan |
 |---|---|---|
-| 1 | Data contoh dari soal | HPP transaksi 3 = 62.000 (10 x 5.000 + 2 x 6.000), transaksi 5 = 60.000 (3 x 6.000 + 6 x 7.000), transaksi 6 ditolak (stok hanya 2), total HPP 122.000, sisa stok 2 unit senilai 14.000 |
-| 2 | Barang masuk 5 unit, keluar 6 (ditolak), lalu keluar 5 | Penolakan tidak mengubah stok, sehingga keluar 5 berhasil dengan HPP 5 x harga |
-| 3 | Keluar tepat sebesar stok | Stok habis, sisa stok kosong |
-| 4 | Beberapa jenis barang (`transaksi_multi.csv`) | Stok tiap barang terpisah. Gula keluar 15 lalu 10 dengan stok 20: transaksi kedua ditolak (stok hanya 5). Teh yang belum pernah masuk ditolak (stok hanya 0) |
-| 5 | Jumlah 0, negatif, desimal, atau bukan angka; tipe `JUAL`; harga beli kosong; nama barang kosong | Semuanya ditolak dengan alasan, program tidak crash |
-| 6 | Harga beli 0 | Diperbolehkan, HPP bernilai 0 |
-| 7 | Format rupiah | 0 menjadi `0`, 1000 menjadi `1.000`, 1234567 menjadi `1.234.567` |
-| 8 | Header kurang kolom atau file kosong | Program berhenti dengan pesan error yang jelas |
+| 1 | Buat link dengan URL valid | `201`, kode 6 huruf/angka, `url_asli` sama dengan yang dikirim |
+| 2 | URL tidak valid (`contoh.com`, `ftp://...`, `javascript:...`, `http://`, ada spasi, kosong, bukan teks), tanpa field `url`, body bukan JSON, body kosong, body bukan objek | `400` dengan pesan error |
+| 3 | `kadaluarsa_menit` 0, negatif, atau berupa teks; `maks_klik` 0, desimal, atau berupa teks | `400` |
+| 4 | Buka kode yang valid, dua kali | `302` ke URL asli dan jumlah klik menjadi 2 |
+| 5 | Kode tidak ada, statistik kode tidak ada, path pendek atau panjang yang aneh | `404` |
+| 6 | `maks_klik: 2`, dibuka 3 kali | Klik 1 dan 2 `302`, klik ke-3 `410` tanpa redirect, jumlah klik tetap 2 |
+| 7 | `kadaluarsa_menit: 60`, dibuka pada menit ke-59 lalu menit ke-60 | Menit ke-59 `302`, menit ke-60 `410` |
+| 8 | Statistik setelah link kadaluarsa | Tetap `200`, format `{ kode, jumlah_klik, dibuat_pada }` |
+| 9 | Membuat 2000 link | Tidak ada kode yang kembar |
+| 10 | `GET /shorten`, `DELETE /abc123`, dan `GET /` | `405`, `405`, dan `404` |
+| 11 | URL dengan karakter non-ASCII (misalnya `café`) | `201`, redirect tetap berjalan, server tidak crash |
+| 12 | Fungsi kecil `buatKode` dan `cekUrl` | Kode 6 karakter, URL valid lolos (huruf besar `HTTP://` juga), URL tanpa skema ditolak |
