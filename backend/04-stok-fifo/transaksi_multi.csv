@@ -1,0 +1,10 @@
+barang,tipe,jumlah,harga
+Kopi,MASUK,10,5000
+Gula,MASUK,20,12000
+Kopi,MASUK,5,6000
+Gula,KELUAR,15,
+Kopi,KELUAR,12,
+Gula,KELUAR,10,
+Teh,KELUAR,1,
+Gula,MASUK,10,13000
+Gula,KELUAR,10,
