@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keranjang Belanja</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-isi">
+      <a class="merek" href="./">Tokoku</a>
+      <p class="lencana" id="lencana" aria-hidden="true"></p>
+    </div>
+  </header>
+
+
+    <h1 class="judul">KERANJANG</h1>
+
+    <div class="tata">
+      <section aria-labelledby="judul-daftar">
+        <h2 id="judul-daftar" class="sr-only" tabindex="-1">Barang di keranjang</h2>
+        <ul id="daftar" class="daftar"></ul>
+
+        <div id="kosong" class="kosong" hidden>
+          <h2 id="kosong-judul" tabindex="-1" class="kosong-judul">Keranjangmu masih kosong</h2>
+          <p>Belum ada barang di keranjang. Barang yang kamu tambahkan akan muncul di sini.</p>
+          <button type="button" id="btn-isi-ulang" class="tombol">Isi ulang dengan keranjang contoh</button>
+        </div>
+      </section>
+
+      <aside id="ringkasan" class="ringkasan" aria-labelledby="h-ringkasan">
+        <h2 id="h-ringkasan">Rincian pembayaran</h2>
+        <dl>
+          <div><dt>Subtotal</dt><dd id="r-subtotal"></dd></div>
+          <div><dt id="l-diskon">Diskon</dt><dd id="r-diskon"></dd></div>
+          <div><dt>Ongkir</dt><dd id="r-ongkir"></dd></div>
+          <div class="total"><dt>Total bayar</dt><dd id="r-total"></dd></div>
+        </dl>
+        <p id="petunjuk" class="petunjuk" hidden></p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-isi">
+      <span class="merek">Tokoku</span>
+      <span>Keranjang contoh untuk tes teknis</span>
+    </div>
+  </footer>
+
+  <dialog id="konfirmasi" aria-labelledby="k-judul" aria-describedby="k-teks">
+    <form method="dialog">
+      <h2 id="k-judul">Hapus barang?</h2>
+      <p id="k-teks"></p>
+      <div class="aksi">
+        <button type="submit" value="batal" class="tombol tombol-sekunder" autofocus>Batal</button>
+        <button type="submit" value="hapus" class="tombol tombol-bahaya">Ya, hapus</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+</body>
+</html>
