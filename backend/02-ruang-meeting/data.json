@@ -1,0 +1,7 @@
+[
+  { "id": "B1", "ruang": "A", "mulai": "09:00", "selesai": "10:30" },
+  { "id": "B2", "ruang": "A", "mulai": "10:00", "selesai": "11:00" },
+  { "id": "B3", "ruang": "A", "mulai": "13:00", "selesai": "14:00" },
+  { "id": "B4", "ruang": "A", "mulai": "14:00", "selesai": "15:00" },
+  { "id": "B5", "ruang": "B", "mulai": "08:00", "selesai": "09:00" }
+]

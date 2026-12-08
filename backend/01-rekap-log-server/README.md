@@ -28,21 +28,17 @@ Syarat: sudah terpasang [Node.js](https://nodejs.org).
 
 Nama file log diberikan sebagai argumen:
 
-```
 node index.js <nama_file_log>
-```
 
 Contoh dengan file `log.txt` yang ada di folder ini:
 
-```
 node index.js log.txt
-```
 
 Jika dijalankan dari folder utama repository:
 
-```
+
 node backend\01-rekap-log-server\index.js backend\01-rekap-log-server\log.txt
-```
+
 
 Jika nama file tidak diberikan atau file tidak ditemukan, program menampilkan pesan dan berhenti.
 
